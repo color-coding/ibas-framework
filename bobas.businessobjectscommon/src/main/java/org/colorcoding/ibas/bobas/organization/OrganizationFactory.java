@@ -82,47 +82,49 @@ public class OrganizationFactory {
 
 	public synchronized static OrganizationManager createManager() {
 		if (instance == null) {
-			synchronized (OrganizationFactory.class) {
-				if (instance == null) {
-					instance = new Factory().create();
-					instance.initialize();
-					// 注册清理任务
-					if (OrganizationFactory.taskId < 0) {
-						Daemon.register(new IDaemonTask() {
-							@Override
-							public void run() {
-								if (instance == null) {
-									// 未初始化，不做处理
-									return;
-								}
-								// 刷新组织
-								try {
-									OrganizationManager manager = new Factory().create();
-									manager.initialize();
-									instance = manager;
-								} catch (Exception e) {
-									// 组织刷新失败，清空
-									instance = null;
-									Logger.log(e);
-								}
+			try {
+				// 初始化期间可能重入工厂，失败后由下次调用重试。
+				instance = new Factory().create();
+				instance.initialize();
+				// 注册清理任务
+				if (OrganizationFactory.taskId < 0) {
+					Daemon.register(new IDaemonTask() {
+						@Override
+						public void run() {
+							if (instance == null) {
+								// 未初始化，不做处理
+								return;
 							}
-
-							@Override
-							public String getName() {
-								return "organization cleanner";
+							// 刷新组织
+							try {
+								OrganizationManager manager = new Factory().create();
+								manager.initialize();
+								instance = manager;
+							} catch (Exception e) {
+								// 组织刷新失败，清空
+								instance = null;
+								Logger.log(e);
 							}
+						}
 
-							private long interval = MyConfiguration.getConfigValue(
-									MyConfiguration.CONFIG_ITEM_ORGANIZATION_MANAGER_EXPIRY_VALUE,
-									MyConfiguration.isDebugMode() ? 300 : 3600);
+						@Override
+						public String getName() {
+							return "organization cleanner";
+						}
 
-							@Override
-							public long getInterval() {
-								return this.interval;
-							}
-						});
-					}
+						private long interval = MyConfiguration.getConfigValue(
+								MyConfiguration.CONFIG_ITEM_ORGANIZATION_MANAGER_EXPIRY_VALUE,
+								MyConfiguration.isDebugMode() ? 300 : 3600);
+
+						@Override
+						public long getInterval() {
+							return this.interval;
+						}
+					});
 				}
+			} catch (RuntimeException | Error e) {
+				instance = null;
+				throw e;
 			}
 		}
 		return instance;
