@@ -110,10 +110,10 @@ public class BOApprovalService extends BusinessLogic<IBOApprovalContract, IProce
 			if (!contract.getHost().isNew()) {
 				processData = this.getProcessManager().loadProcessData(contract.getHost());
 			}
-			// 尝试创建审批流程，流程数据不存在或已批准或拒绝
-			if (processData == null || (this.getHost().isDirty() && processData.getReentrant() == emYesNo.YES
-					&& (processData.getStatus() == emApprovalStatus.APPROVED
-							|| processData.getStatus() == emApprovalStatus.REJECTED))) {
+			boolean reentrant = processData != null && this.getHost().isDirty() && processData.getReentrant() == emYesNo.YES
+					&& (processData.getStatus() == emApprovalStatus.APPROVED || processData.getStatus() == emApprovalStatus.REJECTED);
+			// 仅以本次提交的单据发起新审批。
+			if (this.getHost() == this.getTrigger() && (processData == null || reentrant)) {
 				ApprovalProcess<IProcessData> process = this.getProcessManager().startProcess(contract.getHost());
 				if (process != null) {
 					processData = process.getProcessData();
