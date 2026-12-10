@@ -707,7 +707,7 @@ public abstract class ApprovalProcess<T extends IProcessData> {
 	private class BORepository4Approval extends BORepositoryService {
 
 		public BORepository4Approval() {
-			// 仅跳过当前审批数据的审批契约，关联单据仍需执行自身审批
+			// 保存审批结果时跳过当前单据的审批契约，避免重新进入审批。
 			this.addSkipLogics(IBOApprovalContract.class, false);
 		}
 

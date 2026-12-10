@@ -393,8 +393,8 @@ class BusinessLogicChain implements IBusinessLogicChain {
 				logic.setHost(data);
 				logics.add(logic);
 			}
-			// 审批流程（仅触发对象）
-			if (data.isSavable() && data instanceof IApprovalData) {
+			// 审批针对直接提交的对象，子链仅保存业务逻辑联动产生的修改。
+			if (this.getParentChain() == null && data.isSavable() && data instanceof IApprovalData) {
 				if (data == this.getTrigger() && this.getTrigger().isDirty()) {
 					logic = analyzer.apply(new BOApprovalContract((IApprovalData) data));
 					logic.setHost(data);
